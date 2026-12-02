@@ -159,8 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final cleanDomain = AppConfig.streamDomain
           .replaceFirst(RegExp(r'^https?://'), '')
           .replaceAll('/', '');
+      final isLocal = cleanDomain == 'localhost' ||
+          RegExp(r'^\d{1,3}(\.\d{1,3}){3}(:\d+)?$').hasMatch(cleanDomain);
+      final scheme = isLocal ? 'http' : 'https';
       final res = await http
-          .get(Uri.parse('https://$cleanDomain/live-paths'))
+          .get(Uri.parse('$scheme://$cleanDomain/live-paths'))
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;

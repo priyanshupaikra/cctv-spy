@@ -15,7 +15,7 @@ class AppConfig {
   static const String supabaseAnonKey = 'sb_publishable_nEDVrNKy4mHxVChZjHS1Eg_X1IRY8VY';
 
   // Paste your media server domain (NO https://, NO trailing slash):
-  static const String streamDomain = 'cam.example.com';
+  static const String streamDomain = '192.168.1.4';
 
   // Set to true in production once you configure an SMS provider (e.g. Twilio/MSG91)
   // in Supabase Auth. Keep false while testing with email + password seed accounts.

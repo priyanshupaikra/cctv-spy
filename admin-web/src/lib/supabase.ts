@@ -10,14 +10,24 @@ export const STREAM_DOMAIN = (process.env.NEXT_PUBLIC_STREAM_DOMAIN || "cam.exam
   .replace(/\/$/, "");
 
 export async function fetchLivePaths(): Promise<Set<string>> {
-  try {
-    const res = await fetch(`https://${STREAM_DOMAIN}/live-paths`, { cache: "no-store" });
-    if (!res.ok) return new Set();
-    const data = (await res.json()) as { livePaths?: string[] };
-    return new Set(data.livePaths || []);
-  } catch {
-    return new Set();
+  const isLocal = STREAM_DOMAIN === "localhost" || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(STREAM_DOMAIN);
+  const scheme = isLocal ? "http" : "https";
+  const urls = isLocal
+    ? [`http://${STREAM_DOMAIN}/live-paths`, "http://localhost/live-paths"]
+    : [`${scheme}://${STREAM_DOMAIN}/live-paths`];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { livePaths?: string[] };
+        return new Set(data.livePaths || []);
+      }
+    } catch {
+      // Try next URL
+    }
   }
+  return new Set();
 }
 
 export async function getAdminContext() {

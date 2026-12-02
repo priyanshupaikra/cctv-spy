@@ -161,6 +161,15 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Class stream is currently disabled" }, 403);
     }
 
+    // Check if caller is an admin of this school
+    const { data: callerProfile } = await admin
+      .from("profiles")
+      .select("role, school_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    const isSchoolAdmin =
+      callerProfile?.role === "admin" && callerProfile?.school_id === cls.school_id;
+
     // Find parent record (if any)
     const { data: parent } = await admin
       .from("parents")
@@ -169,9 +178,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     // =========================================================================
-    // PRODUCTION ACCESS CHECKS (skipped ONLY when test_mode = true)
+    // PRODUCTION ACCESS CHECKS (skipped for school admins or when test_mode = true)
     // =========================================================================
-    if (!testMode) {
+    if (!testMode && !isSchoolAdmin) {
       if (!parent) {
         return jsonResponse({ error: "No parent profile linked to this account" }, 403);
       }
@@ -223,7 +232,9 @@ Deno.serve(async (req) => {
     // Mint 5-minute JWT scoped strictly to this class's stream_path
     const token = await signStreamJwt(streamJwtSecret, user.id, cls.stream_path);
     const cleanDomain = streamDomain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    const hlsUrl = `https://${cleanDomain}/${cls.stream_path}/index.m3u8?jwt=${token}`;
+    const isLocalHost = cleanDomain === "localhost" || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(cleanDomain);
+    const scheme = streamDomain.startsWith("http://") || isLocalHost ? "http" : "https";
+    const hlsUrl = `${scheme}://${cleanDomain}/${cls.stream_path}/index.m3u8?jwt=${token}`;
 
     // Write audit log (if user has a parent record)
     let logId: string | null = null;
