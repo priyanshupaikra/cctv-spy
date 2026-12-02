@@ -1,0 +1,7 @@
+# Copy this file to android/key.properties for production APK signing.
+# Generate a keystore with:
+#   keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias classview
+storePassword=your-keystore-password
+keyPassword=your-key-password
+keyAlias=classview
+storeFile=../release.jks

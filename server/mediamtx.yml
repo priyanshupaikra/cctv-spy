@@ -1,0 +1,82 @@
+# ==============================================================================
+# MediaMTX Configuration for School Class Live View
+# Written and verified for: bluenviron/mediamtx:1.21.4
+# ==============================================================================
+#
+# FIREWALL PORTS TO OPEN ON YOUR VPS:
+#   - 80/tcp   : HTTP (Caddy ACME challenge + redirect to HTTPS)
+#   - 443/tcp  : HTTPS (Caddy -> MediaMTX HLS playback for parents & /live-paths)
+#   - 1935/tcp : RTMP (Larix Broadcaster from teacher's phone)
+#   - 8890/udp : SRT  (Larix Broadcaster alternative, better on flaky mobile data)
+#
+# Do NOT expose 8888 (raw HTTP HLS) or 9997 (MediaMTX Control API) publicly.
+# Caddy handles HTTPS termination on 443 and proxies to MediaMTX internally.
+# ==============================================================================
+
+# Logging
+logLevel: info
+logDestinations: [stdout]
+
+# ------------------------------------------------------------------------------
+# Authentication
+# ------------------------------------------------------------------------------
+# Why "http" instead of "jwt"?
+# In MediaMTX v1.21.4, authMethod: jwt requires an external JWKS endpoint and
+# disables authInternalUsers (so teachers couldn't use simple per-class
+# username/password in Larix Broadcaster).
+#
+# Using authMethod: http pointing to our tiny local stream-auth container gives
+# us the best of both worlds:
+#   1. Teachers publish via RTMP/SRT using per-class username & password.
+#   2. Parents view HLS using 5-minute HS256 JWTs signed by Supabase Edge Function.
+authMethod: http
+authHTTPAddress: http://stream-auth:4000/auth
+
+# Allow internal Docker network calls to MediaMTX Control API (used by stream-auth
+# to report which class cameras are currently live). Port 9997 is NOT published
+# to the host in docker-compose.yml.
+authHTTPExclude:
+  - action: api
+  - action: metrics
+
+# ------------------------------------------------------------------------------
+# Control API (internal only, not exposed to internet)
+# ------------------------------------------------------------------------------
+api: yes
+apiAddress: :9997
+
+# ------------------------------------------------------------------------------
+# Disabled protocols (reduce attack surface)
+# ------------------------------------------------------------------------------
+rtsp: no
+webrtc: no
+playback: no
+
+# ------------------------------------------------------------------------------
+# Ingest Protocols (Teacher Phone -> MediaMTX)
+# ------------------------------------------------------------------------------
+# RTMP (TCP 1935) - simplest for Larix Broadcaster
+rtmp: yes
+rtmpAddress: :1935
+
+# SRT (UDP 8890) - resilient on poor school Wi-Fi / 4G
+srt: yes
+srtAddress: :8890
+
+# ------------------------------------------------------------------------------
+# Playback Protocol (MediaMTX -> Caddy HTTPS -> Parent App)
+# ------------------------------------------------------------------------------
+hls: yes
+hlsAddress: :8888
+# Standard MPEG-TS segments work reliably with ExoPlayer/media_kit on Android
+# and keep CPU/RAM usage near zero on a cheap $4-$6/mo VPS.
+hlsVariant: mpegts
+hlsSegmentCount: 5
+hlsSegmentDuration: 2s
+hlsPartDuration: 200ms
+hlsAlwaysRemux: no
+
+# Allow any dynamically created class stream_path (e.g. lkg, class-2a, class-3b).
+# Access is still strictly gated by authHTTPAddress above.
+paths:
+  all_others:

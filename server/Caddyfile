@@ -1,0 +1,35 @@
+# ==============================================================================
+# Caddy Reverse Proxy Configuration
+# Automatically provisions & renews Let's Encrypt HTTPS certificates.
+# ==============================================================================
+
+{$STREAM_DOMAIN} {
+	# Security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# CORS preflight for Admin Web (browser) and Parent App
+	@cors_preflight method OPTIONS
+	handle @cors_preflight {
+		header Access-Control-Allow-Origin "*"
+		header Access-Control-Allow-Methods "GET, OPTIONS"
+		header Access-Control-Allow-Headers "Authorization, Content-Type"
+		respond "" 204
+	}
+
+	# Read-only endpoint returning currently live stream paths (e.g. {"livePaths":["lkg"]})
+	handle /live-paths {
+		header Access-Control-Allow-Origin "*"
+		reverse_proxy stream-auth:4000
+	}
+
+	# Proxy HLS playlists & segments to MediaMTX
+	# MediaMTX verifies the ?jwt= query parameter on every request.
+	handle {
+		header Access-Control-Allow-Origin "*"
+		reverse_proxy mediamtx:8888
+	}
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple camera icon placeholder -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,46V38c0,-2.2 -1.8,-4 -4,-4H32c-2.2,0 -4,1.8 -4,4v32c0,2.2 1.8,4 4,4h32c2.2,0 4,-1.8 4,-4v-8l12,10V36L68,46z" />
+</vector>

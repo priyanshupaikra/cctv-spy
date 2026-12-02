@@ -1,0 +1,60 @@
+# ==============================================================================
+# School Class Live View - Media Server Stack
+# Services:
+#   - mediamtx    : RTMP/SRT ingest from teacher phone, HLS output
+#   - stream-auth : Per-class publish auth + 5-min JWT viewer auth + /live-paths
+#   - caddy       : Automatic HTTPS (Let's Encrypt) reverse proxy
+# ==============================================================================
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.4
+    container_name: schoolcam-mediamtx
+    restart: unless-stopped
+    depends_on:
+      - stream-auth
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      # Teacher phone ingest (Larix Broadcaster)
+      - "1935:1935/tcp"   # RTMP
+      - "8890:8890/udp"   # SRT
+      # Note: 8888 (HLS) and 9997 (API) stay internal to Docker; Caddy proxies 443 -> 8888.
+
+  stream-auth:
+    image: node:22-alpine
+    container_name: schoolcam-auth
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    volumes:
+      - ./auth/server.mjs:/app/server.mjs:ro
+    environment:
+      PORT: "4000"
+      STREAM_JWT_SECRET: ${STREAM_JWT_SECRET}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      FALLBACK_PUBLISH_CREDENTIALS: ${FALLBACK_PUBLISH_CREDENTIALS:-}
+      MEDIAMTX_API_URL: http://mediamtx:9997
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: schoolcam-caddy
+    restart: unless-stopped
+    depends_on:
+      - mediamtx
+      - stream-auth
+    environment:
+      STREAM_DOMAIN: ${STREAM_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+      - "443:443/udp"     # HTTP/3
+
+volumes:
+  caddy_data:
+  caddy_config:
