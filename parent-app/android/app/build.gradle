@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.schoolcam.classview"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.1.12297006"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -28,23 +28,19 @@ android {
 
     defaultConfig {
         applicationId = "com.schoolcam.classview"
-        minSdk = 23
+        minSdkVersion = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
+        if (keystorePropertiesFile.exists()) {
+            release {
                 keyAlias keystoreProperties.getProperty("keyAlias")
                 keyPassword keystoreProperties.getProperty("keyPassword")
                 storeFile file(keystoreProperties.getProperty("storeFile"))
                 storePassword keystoreProperties.getProperty("storePassword")
-            } else {
-                // Fallback to debug keystore for quick APK testing;
-                // create android/key.properties before Play Store / public release.
-                signingConfig = signingConfigs.debug
             }
         }
     }
